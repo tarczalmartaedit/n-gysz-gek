@@ -1,0 +1,810 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Négyszög Keresés — Roxfort Quiz</title>
+
+  <style>
+    :root { color-scheme: dark; }
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      font-family: ui-serif, Georgia, "Times New Roman", Times, serif;
+      color:#f6f1e6;
+      overflow-x:hidden;
+      background:
+        linear-gradient(rgba(5,8,20,.55), rgba(5,8,20,.88)),
+        url("https://images.unsplash.com/photo-1528909514045-2fa4ac7a08ba?auto=format&fit=crop&w=2200&q=80")
+        center/cover fixed;
+    }
+
+    /* ====== FIRELIES / GLOW DOTS ====== */
+    .fireflies{
+      position:fixed; inset:0;
+      pointer-events:none;
+      overflow:hidden;
+    }
+    .firefly{
+      position:absolute;
+      width:10px; height:10px;
+      border-radius:50%;
+      background: radial-gradient(circle at 30% 30%, rgba(255,240,190,.95), rgba(255,210,120,.25) 55%, rgba(255,210,120,0) 70%);
+      filter: drop-shadow(0 0 14px rgba(255,220,140,.35));
+      opacity:.85;
+      animation: floaty var(--dur, 10s) ease-in-out infinite;
+      transform: translate3d(0,0,0);
+    }
+    @keyframes floaty{
+      0%{ transform: translate3d(0,0,0) scale(1); opacity:.75; }
+      50%{ transform: translate3d(var(--dx, 60px), var(--dy, -80px), 0) scale(1.15); opacity:1; }
+      100%{ transform: translate3d(0,0,0) scale(1); opacity:.75; }
+    }
+
+    /* ====== SHARED PANELS ====== */
+    .container{
+      width:min(1020px, 100%);
+      margin:0 auto;
+      padding:22px;
+    }
+    .card{
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,.10);
+      background:
+        radial-gradient(1200px 500px at 10% 0%, rgba(255,255,255,.10), transparent 60%),
+        linear-gradient(180deg, rgba(30,22,45,.72), rgba(18,14,30,.72));
+      box-shadow: 0 18px 50px rgba(0,0,0,.45);
+      padding: 16px;
+      overflow:hidden;
+    }
+    .parchment{
+      border-radius:16px;
+      padding:14px;
+      background:
+        radial-gradient(500px 260px at 20% 10%, rgba(255,245,220,.17), transparent 60%),
+        radial-gradient(700px 340px at 90% 70%, rgba(255,245,220,.10), transparent 55%),
+        linear-gradient(180deg, rgba(245,232,200,.10), rgba(160,130,90,.05));
+      border: 1px solid rgba(255,245,220,.18);
+    }
+
+    .row{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+    button, select{
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      padding:10px 12px;
+      font-weight:800;
+      letter-spacing:.2px;
+    }
+    button{
+      cursor:pointer;
+      color:#f6f1e6;
+      text-shadow: 0 0 10px rgba(0,0,0,.35);
+    }
+    button:hover{ background: rgba(255,255,255,.09); }
+    button:disabled{ opacity:.45; cursor:not-allowed; }
+
+    /* dropdown: black text required */
+    select{
+      min-width:260px;
+      font-weight:700;
+      color:#000;
+      background: rgba(245,232,200,.94);
+      border-color: rgba(255,245,220,.35);
+    }
+    option{ color:#000; }
+
+    /* ====== INTRO (GENIALLY-LIKE) ====== */
+    .intro{
+      position:fixed; inset:0;
+      display:grid;
+      place-items:center;
+      padding:22px;
+      z-index:50;
+    }
+    .intro::before{
+      content:"";
+      position:absolute; inset:0;
+      background:
+        radial-gradient(900px 520px at 50% 20%, rgba(60,130,255,.25), transparent 60%),
+        radial-gradient(1200px 720px at 50% 110%, rgba(0,0,0,.65), transparent 60%);
+      pointer-events:none;
+    }
+    .introInner{
+      width:min(1040px, 100%);
+      position:relative;
+      text-align:center;
+      padding:18px 18px 22px;
+    }
+    .quizLabel{
+      font-size:28px;
+      letter-spacing:6px;
+      opacity:.9;
+      margin-top: 10px;
+      text-shadow: 0 3px 30px rgba(0,0,0,.6);
+    }
+    .bigTitle{
+      margin: 22px 0 8px;
+      font-size: clamp(52px, 7vw, 92px);
+      letter-spacing: 2px;
+      color:#f4c542;
+      text-shadow:
+        0 3px 0 rgba(0,0,0,.55),
+        0 0 40px rgba(244,197,66,.25);
+    }
+    .startWrap{
+      margin-top: 26px;
+      display:flex;
+      justify-content:center;
+    }
+    .startBtn{
+      padding: 14px 26px;
+      border-radius: 999px;
+      border: 1px solid rgba(244,197,66,.45);
+      background: rgba(0,0,0,.35);
+      font-size: 18px;
+      letter-spacing: 6px;
+      text-transform: uppercase;
+      box-shadow: 0 18px 60px rgba(0,0,0,.65);
+      position:relative;
+    }
+    .startBtn::after{
+      content:"";
+      position:absolute;
+      left: 16px; right: 16px; bottom:-10px;
+      height: 1px;
+      background: rgba(244,197,66,.65);
+      opacity:.8;
+    }
+    .startOrn{
+      margin-top: 10px;
+      display:flex; justify-content:center; gap:8px; opacity:.85;
+      color:#f4c542;
+      text-shadow: 0 0 25px rgba(244,197,66,.25);
+      letter-spacing: 2px;
+    }
+
+    /* Owl animation */
+    .owl{
+      position:absolute;
+      left: -220px;
+      top: 110px;
+      width: 240px;
+      height:auto;
+      filter: drop-shadow(0 16px 30px rgba(0,0,0,.65));
+      animation: flyAcross 7.5s ease-in-out infinite;
+      transform-origin: 60% 40%;
+      pointer-events:none;
+    }
+    @keyframes flyAcross{
+      0%   { transform: translateX(-260px) translateY(10px) rotate(-2deg); opacity:0; }
+      10%  { opacity:1; }
+      50%  { transform: translateX(740px) translateY(-10px) rotate(1deg); opacity:1; }
+      90%  { opacity:1; }
+      100% { transform: translateX(1150px) translateY(18px) rotate(2deg); opacity:0; }
+    }
+    .wingL, .wingR{
+      transform-box: fill-box;
+      transform-origin: 50% 50%;
+      animation: flap 0.55s ease-in-out infinite;
+    }
+    .wingR{ animation-delay: .06s; }
+    @keyframes flap{
+      0%{ transform: rotate(10deg) translateY(0); }
+      50%{ transform: rotate(-16deg) translateY(-2px); }
+      100%{ transform: rotate(10deg) translateY(0); }
+    }
+
+    /* Intro fade out */
+    .intro.hide{
+      animation: fadeOut .55s ease forwards;
+      pointer-events:none;
+    }
+    @keyframes fadeOut{
+      to{ opacity:0; transform: scale(1.01); }
+    }
+
+    /* ====== GAME UI (same content as before) ====== */
+    .game{
+      display:none;
+      min-height:100vh;
+    }
+    .game.show{ display:block; }
+
+    header.gameHeader{
+      display:flex;
+      gap:14px;
+      align-items:flex-start;
+      justify-content:space-between;
+      margin-bottom:12px;
+    }
+    header.gameHeader h1{
+      margin:0;
+      font-size: 22px;
+      letter-spacing:.6px;
+      text-shadow: 0 2px 18px rgba(255,255,255,.08);
+    }
+    .sub{
+      margin-top:8px;
+      opacity:.9;
+      font-size:13px;
+      line-height:1.35;
+      max-width: 720px;
+    }
+    .meta{
+      display:flex; gap:10px; flex-wrap:wrap;
+      align-items:center; justify-content:flex-end;
+      text-align:right; font-size:13px; opacity:.95;
+    }
+    .pill{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:7px 10px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.05);
+    }
+    .grid{
+      display:grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap:14px;
+      margin-top:14px;
+    }
+    @media (max-width: 900px){
+      .grid{ grid-template-columns: 1fr; }
+      .meta{ justify-content:flex-start; text-align:left; }
+    }
+    .clue{
+      margin:0;
+      font-size:19px;
+      line-height:1.35;
+      letter-spacing:.2px;
+    }
+    .hint{
+      margin-top:10px;
+      opacity:.88;
+      font-size:13px;
+      line-height:1.35;
+    }
+
+    .askbar{
+      margin-top:12px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      padding:12px 12px;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.14);
+    }
+    .askbar .q{
+      font-size:14px;
+      opacity:.95;
+      line-height:1.2;
+    }
+
+    .status{
+      margin-top:10px;
+      font-size:14px;
+      line-height:1.35;
+      opacity:.95;
+      min-height: 36px;
+    }
+    .ok{ color:#8dffbd; text-shadow: 0 0 18px rgba(141,255,189,.18); }
+    .bad{ color:#ff8d8d; text-shadow: 0 0 18px rgba(255,141,141,.18); }
+    .big{ font-size:18px; font-weight:900; }
+
+    details summary{ cursor:pointer; user-select:none; }
+
+    /* Életek: varázspálca ikonok */
+    .wands{ display:inline-flex; gap:6px; align-items:center; }
+    .wandIcon{
+      width:26px; height:26px;
+      filter: drop-shadow(0 6px 10px rgba(0,0,0,.35));
+      opacity:1;
+      transform: translateY(0);
+      transition: opacity .2s ease, transform .2s ease, filter .2s ease;
+    }
+    .wandIcon.lost{
+      opacity:.22;
+      transform: translateY(3px) rotate(-10deg);
+      filter: drop-shadow(0 2px 3px rgba(0,0,0,.25));
+    }
+
+    .guessPanel{
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.04);
+    }
+    .guessPanel.hidden{ display:none; }
+
+    .askPick{
+      margin-top:10px;
+      padding:10px;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.04);
+    }
+    .askPick label{ font-size: 13px; opacity: .9; color:#f6f1e6; }
+    #askSelect{ width: 100%; min-width: 0; }
+
+    kbd{
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size:12px;
+      border:1px solid rgba(255,255,255,.25);
+      border-bottom-width:3px;
+      border-radius:10px;
+      padding:2px 7px;
+      background: rgba(255,255,255,.06);
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Fireflies -->
+  <div class="fireflies" aria-hidden="true" id="fireflies"></div>
+
+  <!-- ====== INTRO SCREEN ====== -->
+  <section class="intro" id="intro" aria-label="Kezdőképernyő">
+    <div class="introInner">
+      <!-- Owl (SVG) -->
+      <svg class="owl" viewBox="0 0 420 180" aria-hidden="true">
+        <ellipse cx="210" cy="95" rx="54" ry="58" fill="rgba(245,245,245,.92)"/>
+        <ellipse cx="210" cy="100" rx="38" ry="44" fill="rgba(210,210,210,.35)"/>
+        <circle cx="210" cy="55" r="38" fill="rgba(255,255,255,.94)"/>
+        <circle cx="193" cy="55" r="12" fill="rgba(0,0,0,.18)"/>
+        <circle cx="227" cy="55" r="12" fill="rgba(0,0,0,.18)"/>
+        <circle cx="193" cy="55" r="6" fill="#d7a12b"/>
+        <circle cx="227" cy="55" r="6" fill="#d7a12b"/>
+        <path d="M208 64 L210 74 L212 64" fill="#d7a12b"/>
+        <g class="wingL">
+          <path d="M140 92 C90 62, 65 55, 40 70 C78 85, 96 108, 140 116 Z" fill="rgba(235,235,235,.92)"/>
+          <path d="M140 92 C98 78, 76 80, 56 88" stroke="rgba(0,0,0,.15)" stroke-width="3" fill="none" stroke-linecap="round"/>
+        </g>
+        <g class="wingR">
+          <path d="M280 92 C330 62, 355 55, 380 70 C342 85, 324 108, 280 116 Z" fill="rgba(235,235,235,.92)"/>
+          <path d="M280 92 C322 78, 344 80, 364 88" stroke="rgba(0,0,0,.15)" stroke-width="3" fill="none" stroke-linecap="round"/>
+        </g>
+        <g transform="translate(188,110) rotate(-6)">
+          <rect x="0" y="0" width="52" height="34" rx="4" fill="rgba(245,232,200,.95)" stroke="rgba(0,0,0,.2)"/>
+          <path d="M0 2 L26 18 L52 2" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="2"/>
+          <circle cx="26" cy="21" r="6" fill="#8b1d1d" stroke="rgba(0,0,0,.2)"/>
+        </g>
+      </svg>
+
+      <div class="quizLabel">QUIZ</div>
+      <!-- ✅ KÉRT CSERE: Keresítés -> Négyszögek -->
+      <div class="bigTitle">Négyszögek</div>
+
+      <div class="startWrap">
+        <button class="startBtn" id="startBtn" type="button">START</button>
+      </div>
+      <div class="startOrn">— ✦ ✦ ✦ —</div>
+
+      <div style="margin-top:16px; opacity:.85; font-size:13px; letter-spacing:.3px;">
+        A tartalom ugyanaz: négyszög-tulajdonságok → tipp → életek 🪄
+      </div>
+    </div>
+  </section>
+
+  <!-- ====== GAME ====== -->
+  <main class="game" id="game" role="application" aria-label="Négyszög-kitaláló játék">
+    <div class="container">
+      <header class="gameHeader">
+        <div>
+          <h1>🧙 Négyszög-kitaláló — Roxfort dizájn</h1>
+          <div class="sub">
+            A játék <b>általános → speciális</b> tulajdonságokat mond (bővített listával).<br/>
+            <b>Minden állítás után</b> döntesz: <b>tippelsz</b> vagy <b>következő állítás</b>.
+            Rossz tipp = <b>1 élet</b> mínusz.<br/>
+            Billentyűk: <kbd>N</kbd> következő, <kbd>G</kbd> oldalsó tipp panel, <kbd>Enter</kbd> beküldés, <kbd>R</kbd> új játék.
+          </div>
+        </div>
+
+        <div class="meta">
+          <span class="pill">
+            Életek:
+            <span class="wands" id="wands"></span>
+          </span>
+          <span class="pill">
+            Állítás:
+            <span id="clueIndex">0/0</span>
+          </span>
+        </div>
+      </header>
+
+      <div class="grid">
+        <section class="card" aria-label="Állítás">
+          <div class="parchment">
+            <p class="clue" id="clueText">—</p>
+            <div class="hint" id="clueHint">—</div>
+
+            <div class="askbar" id="askbar">
+              <div class="q">Rákérdezel a négyszögre?</div>
+              <div class="row">
+                <button id="askNextBtn">Nem, következő</button>
+              </div>
+            </div>
+
+            <div class="askPick" id="askPick">
+              <label for="askSelect"><b>Tipp (válassz a listából):</b></label>
+              <div class="row" style="margin-top:8px;">
+                <select id="askSelect" aria-label="Tipp a rákérdezés résznél"></select>
+                <button id="askSubmitBtn">Igen, ez az!</button>
+              </div>
+              <div class="hint" style="margin:10px 0 0;">
+                Itt <b>minden</b> négyszög szerepel a listában.
+              </div>
+            </div>
+
+            <div class="status" id="status" aria-live="polite"></div>
+          </div>
+        </section>
+
+        <aside class="card" aria-label="Vezérlés">
+          <div class="parchment">
+            <div class="row" style="margin-bottom: 12px;">
+              <button id="nextBtn">Következő állítás</button>
+              <button id="toggleGuessBtn">Oldalsó tipp panel (G)</button>
+              <button id="restartBtn">Új játék (R)</button>
+            </div>
+
+            <div class="guessPanel hidden" id="guessPanel">
+              <div class="row" style="margin-bottom: 8px;">
+                <select id="guessSelect" aria-label="Válassz négyszöget"></select>
+                <button id="submitGuessBtn">Beküldöm (Enter)</button>
+              </div>
+              <div class="hint" style="margin:0;">
+                Ez ugyanaz a tippelés, csak oldalsó panelen.
+              </div>
+            </div>
+
+            <details style="margin-top:12px;">
+              <summary>Mit tartalmaz a játék?</summary>
+              <div class="hint" style="margin-top:10px;">
+                Alakok: általános négyszög, trapéz, húrtrapéz (egyenlő szárú), paralelogramma, rombusz, téglalap, négyzet, deltoid.<br/>
+                Tulajdonságok: párhuzamosságok, egyenlő oldalak/szögek, átlók (egyenlők, merőlegesek, felezik egymást), szimmetriák, köré írhatóság stb.
+              </div>
+            </details>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+<script>
+(() => {
+  /* ====== FIRELIES GENERATOR ====== */
+  const flyRoot = document.getElementById("fireflies");
+  const n = 14;
+  for(let i=0;i<n;i++){
+    const d = document.createElement("div");
+    d.className = "firefly";
+    const x = Math.random()*100;
+    const y = Math.random()*100;
+    d.style.left = x + "vw";
+    d.style.top  = y + "vh";
+    d.style.setProperty("--dx", (Math.random()*160 - 80) + "px");
+    d.style.setProperty("--dy", (Math.random()*160 - 120) + "px");
+    d.style.setProperty("--dur", (8 + Math.random()*10) + "s");
+    flyRoot.appendChild(d);
+  }
+
+  /* ====== INTRO -> GAME TRANSITION ====== */
+  const intro = document.getElementById("intro");
+  const game  = document.getElementById("game");
+  const startBtn = document.getElementById("startBtn");
+
+  function startGameView(){
+    intro.classList.add("hide");
+    setTimeout(() => {
+      intro.style.display = "none";
+      game.classList.add("show");
+      const el = document.getElementById("askSelect");
+      if (el) el.focus({preventScroll:true});
+    }, 560);
+  }
+  startBtn.addEventListener("click", startGameView);
+
+  startBtn.addEventListener("keydown", (e)=> {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); startGameView(); }
+  });
+
+  /* ====== GAME CONTENT ====== */
+
+  const alwaysClues = [
+    "Négy oldala van.",
+    "Négy szöge van.",
+    "A belső szögeinek összege 360°.",
+    "A külső szögeinek összege 360°.",
+    "Két átlója van.",
+    "Egy csúcsból pontosan egy átló húzható."
+  ];
+
+  const P = {
+    HAS_PARALLEL_PAIR: "Van párhuzamos oldalpárja.",
+    HAS_TWO_PARALLEL_PAIRS: "Két párhuzamos oldalpárja van.",
+    HAS_TWO_EQUAL_SIDES: "Van két egyenlő hosszúságú oldala.",
+    HAS_TWO_EQUAL_ANGLES: "Van két egyenlő nagyságú szöge.",
+    ALL_SIDES_EQUAL: "Minden oldala egyenlő hosszúságú.",
+    ALL_ANGLES_EQUAL: "Minden szöge egyenlő nagyságú.",
+    ADJACENT_PAIRS_EQUAL: "Két-két szomszédos oldala egyenlő hosszúságú.",
+    OPP_SIDES_PARALLEL: "Szemközti oldalai párhuzamosak egymással.",
+    ADJ_SIDES_PERP: "Szomszédos oldalai merőlegesek egymásra.",
+    DIAG_EQUAL: "Átlói egyenlő hosszúságúak.",
+    DIAG_BISECT: "Átlói felezik egymást.",
+    DIAG_PERP: "Átlói merőlegesek egymásra.",
+    DIAG_PERP_BISECT: "Átlói merőlegesen felezik egymást.",
+    HAS_CONVEX_AND_CONCAVE: "Van konvex és konkáv változata is.",
+    CYCLIC: "Húrnégyszög (kör szerkeszthető köré).",
+    REFLECT_SYMM: "Tengelyesen szimmetrikus négyszög.",
+    AXIS_1: "Pontosan 1 szimmetriatengelye van.",
+    AXIS_2: "Pontosan 2 szimmetriatengelye van.",
+    AXIS_4: "Pontosan 4 szimmetriatengelye van.",
+    SYMM_DIAG: "Van szimmetriaátlója.",
+    AXIS_PERP_BISECTOR_OPP: "Van olyan szimmetriatengelye, amely a szemközti oldalak felezőmerőlegese.",
+    CENTRAL_SYMM: "Középpontosan szimmetrikus négyszög.",
+    ROT_SYMM: "Forgásszimmetrikus négyszög."
+  };
+
+  const shapes = [
+    { key:"altalanos", name:"Általános négyszög", props: new Set([ P.HAS_CONVEX_AND_CONCAVE ]) },
+    { key:"trapez", name:"Trapéz", props: new Set([ P.HAS_PARALLEL_PAIR, P.HAS_CONVEX_AND_CONCAVE ]) },
+    { key:"hurtrapez", name:"Húrtrapéz (egyenlő szárú trapéz)", props: new Set([
+        P.HAS_PARALLEL_PAIR, P.HAS_TWO_EQUAL_SIDES, P.HAS_TWO_EQUAL_ANGLES, P.DIAG_EQUAL, P.CYCLIC,
+        P.REFLECT_SYMM, P.AXIS_1, P.SYMM_DIAG, P.HAS_CONVEX_AND_CONCAVE
+      ])
+    },
+    { key:"paralelogramma", name:"Paralelogramma", props: new Set([
+        P.HAS_TWO_PARALLEL_PAIRS, P.OPP_SIDES_PARALLEL, P.HAS_TWO_EQUAL_SIDES, P.HAS_TWO_EQUAL_ANGLES,
+        P.DIAG_BISECT, P.CENTRAL_SYMM, P.ROT_SYMM
+      ])
+    },
+    { key:"rombusz", name:"Rombusz", props: new Set([
+        P.HAS_TWO_PARALLEL_PAIRS, P.OPP_SIDES_PARALLEL, P.ALL_SIDES_EQUAL, P.HAS_TWO_EQUAL_ANGLES,
+        P.DIAG_BISECT, P.DIAG_PERP, P.DIAG_PERP_BISECT, P.CENTRAL_SYMM, P.ROT_SYMM,
+        P.REFLECT_SYMM, P.AXIS_2, P.SYMM_DIAG
+      ])
+    },
+    { key:"teglalap", name:"Téglalap", props: new Set([
+        P.HAS_TWO_PARALLEL_PAIRS, P.OPP_SIDES_PARALLEL, P.ALL_ANGLES_EQUAL, P.ADJ_SIDES_PERP,
+        P.HAS_TWO_EQUAL_SIDES, P.HAS_TWO_EQUAL_ANGLES, P.DIAG_EQUAL, P.DIAG_BISECT,
+        P.CENTRAL_SYMM, P.ROT_SYMM, P.REFLECT_SYMM, P.AXIS_2, P.AXIS_PERP_BISECTOR_OPP
+      ])
+    },
+    { key:"negyzet", name:"Négyzet", props: new Set([
+        P.HAS_TWO_PARALLEL_PAIRS, P.OPP_SIDES_PARALLEL, P.ALL_SIDES_EQUAL, P.ALL_ANGLES_EQUAL, P.ADJ_SIDES_PERP,
+        P.DIAG_EQUAL, P.DIAG_BISECT, P.DIAG_PERP, P.DIAG_PERP_BISECT, P.CENTRAL_SYMM, P.ROT_SYMM,
+        P.REFLECT_SYMM, P.AXIS_4, P.SYMM_DIAG, P.AXIS_PERP_BISECTOR_OPP, P.CYCLIC
+      ])
+    },
+    { key:"deltoid", name:"Deltoid (sárkány)", props: new Set([
+        P.ADJACENT_PAIRS_EQUAL, P.DIAG_PERP, P.REFLECT_SYMM, P.AXIS_1, P.SYMM_DIAG
+      ])
+    }
+  ];
+
+  function wandSVG(){
+    return `
+      <svg class="wandIcon" viewBox="0 0 64 64" aria-hidden="true">
+        <defs>
+          <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#8a5a2a"/>
+            <stop offset="0.55" stop-color="#5a3619"/>
+            <stop offset="1" stop-color="#2d180b"/>
+          </linearGradient>
+          <radialGradient id="glow" cx="30%" cy="30%" r="70%">
+            <stop offset="0" stop-color="rgba(255,240,190,.95)"/>
+            <stop offset="0.5" stop-color="rgba(255,210,120,.25)"/>
+            <stop offset="1" stop-color="rgba(255,210,120,0)"/>
+          </radialGradient>
+        </defs>
+        <circle cx="50" cy="14" r="14" fill="url(#glow)"/>
+        <path d="M10 50 L52 8" stroke="url(#wood)" stroke-width="6.5" stroke-linecap="round"/>
+        <path d="M10 50 L52 8" stroke="rgba(255,255,255,.10)" stroke-width="1.2" stroke-linecap="round"/>
+        <path d="M18 42 L23 37" stroke="rgba(0,0,0,.35)" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M22 46 L27 41" stroke="rgba(0,0,0,.30)" stroke-width="2.0" stroke-linecap="round"/>
+        <circle cx="52" cy="8" r="2.2" fill="rgba(255,240,190,.9)"/>
+      </svg>
+    `;
+  }
+
+  function buildCluesForAnswer(answer){
+    const allProps = Object.values(P);
+    const freq = new Map();
+    for (const prop of allProps){
+      let c = 0;
+      for (const s of shapes) if (s.props.has(prop)) c++;
+      freq.set(prop, c);
+    }
+    const answerProps = [...answer.props].sort((a,b) => {
+      const fa = freq.get(a) ?? 0;
+      const fb = freq.get(b) ?? 0;
+      if (fb !== fa) return fb - fa;
+      return a.localeCompare(b, "hu");
+    });
+
+    const combined = [...alwaysClues, ...answerProps];
+    const seen = new Set();
+    return combined.filter(x => (seen.has(x) ? false : (seen.add(x), true)));
+  }
+
+  const DEFAULT_LIVES = 3;
+  let state = null;
+
+  // UI
+  const clueText = document.getElementById("clueText");
+  const clueHint = document.getElementById("clueHint");
+  const statusEl = document.getElementById("status");
+  const clueIndexEl = document.getElementById("clueIndex");
+  const wandsEl = document.getElementById("wands");
+
+  const nextBtn = document.getElementById("nextBtn");
+  const restartBtn = document.getElementById("restartBtn");
+  const toggleGuessBtn = document.getElementById("toggleGuessBtn");
+
+  const askNextBtn = document.getElementById("askNextBtn");
+  const askSelect = document.getElementById("askSelect");
+  const askSubmitBtn = document.getElementById("askSubmitBtn");
+
+  const guessPanel = document.getElementById("guessPanel");
+  const guessSelect = document.getElementById("guessSelect");
+  const submitGuessBtn = document.getElementById("submitGuessBtn");
+
+  function setStatus(text, kind=""){
+    statusEl.textContent = text;
+    statusEl.classList.remove("ok","bad","big");
+    if (kind === "ok") statusEl.classList.add("ok","big");
+    if (kind === "bad") statusEl.classList.add("bad","big");
+  }
+
+  function renderLives(){
+    wandsEl.innerHTML = "";
+    for (let i=0;i<DEFAULT_LIVES;i++){
+      const span = document.createElement("span");
+      span.innerHTML = wandSVG();
+      const svg = span.firstElementChild;
+      if (i >= state.lives) svg.classList.add("lost");
+      wandsEl.appendChild(svg);
+    }
+  }
+
+  function populateSelects(){
+    askSelect.innerHTML = "";
+    guessSelect.innerHTML = "";
+    for (const s of shapes){
+      const o1 = document.createElement("option");
+      o1.value = s.key; o1.textContent = s.name;
+      askSelect.appendChild(o1);
+
+      const o2 = document.createElement("option");
+      o2.value = s.key; o2.textContent = s.name;
+      guessSelect.appendChild(o2);
+    }
+  }
+
+  function render(){
+    renderLives();
+    clueIndexEl.textContent = `${Math.min(state.idx+1, state.clues.length)}/${state.clues.length}`;
+
+    const over = state.over;
+    nextBtn.disabled = over || (state.idx >= state.clues.length - 1);
+    askNextBtn.disabled = over || (state.idx >= state.clues.length - 1);
+    askSubmitBtn.disabled = over;
+    toggleGuessBtn.disabled = over;
+    submitGuessBtn.disabled = over;
+    askSelect.disabled = over;
+    guessSelect.disabled = over;
+  }
+
+  function showClue(){
+    clueText.textContent = state.clues[state.idx] ?? "Nincs több állítás.";
+    clueHint.textContent = "Döntés: tippelj lent (a listából), vagy kérd a következő állítást.";
+    render();
+  }
+
+  function toggleGuessPanel(){
+    if (state.over) return;
+    guessPanel.classList.toggle("hidden");
+    if (!guessPanel.classList.contains("hidden")) {
+      guessSelect.focus({preventScroll:true});
+    }
+  }
+
+  function endWin(){
+    state.over = true;
+    clueText.textContent = "Talált! ✨";
+    clueHint.textContent = `A megfejtés: ${state.answer.name}.`;
+    setStatus(`Eltaláltad: ${state.answer.name}. A játék véget ért!`, "ok");
+    render();
+  }
+
+  function endLose(){
+    state.over = true;
+    clueText.textContent = "Elfogytak az életeid… 💀";
+    clueHint.textContent = `A helyes megoldás: ${state.answer.name}.`;
+    setStatus(`Vesztettél! A megfejtés: ${state.answer.name}.`, "bad");
+    render();
+  }
+
+  function applyGuess(guessedKey){
+    if (state.over) return;
+    const guessed = shapes.find(s => s.key === guessedKey);
+    if (!guessed) return;
+
+    if (guessed.key === state.answer.key){
+      endWin();
+      return;
+    }
+
+    state.lives -= 1;
+    if (state.lives <= 0){
+      endLose();
+      return;
+    }
+
+    setStatus(`Nem talált. (-1 élet) Maradt: ${state.lives}.`, "bad");
+    render();
+  }
+
+  function submitGuessFromAsk(){ applyGuess(askSelect.value); }
+  function submitGuessFromSide(){ applyGuess(guessSelect.value); }
+
+  function nextClue(){
+    if (state.over) return;
+    if (state.idx < state.clues.length - 1){
+      state.idx += 1;
+      setStatus("Új állítás érkezett.", "");
+      showClue();
+    } else {
+      setStatus("Elfogytak az állítások — tippelj a listából!", "bad");
+      render();
+    }
+  }
+
+  function newGame(){
+    const answer = shapes[Math.floor(Math.random()*shapes.length)];
+    state = { answer, clues: buildCluesForAnswer(answer), idx: 0, lives: DEFAULT_LIVES, over: false };
+    setStatus("A varázskönyv kinyílt… itt az első állítás.", "");
+    guessPanel.classList.add("hidden");
+    showClue();
+  }
+
+  // Events
+  nextBtn.addEventListener("click", nextClue);
+  askNextBtn.addEventListener("click", nextClue);
+  askSubmitBtn.addEventListener("click", submitGuessFromAsk);
+  submitGuessBtn.addEventListener("click", submitGuessFromSide);
+  toggleGuessBtn.addEventListener("click", toggleGuessPanel);
+  restartBtn.addEventListener("click", newGame);
+
+  window.addEventListener("keydown", (e) => {
+    if (e.repeat) return;
+    const k = e.key.toLowerCase();
+    if (k === "n"){ e.preventDefault(); nextClue(); }
+    if (k === "g"){ e.preventDefault(); toggleGuessPanel(); }
+    if (k === "r"){ e.preventDefault(); newGame(); }
+    if (k === "enter"){
+      const active = document.activeElement;
+      if (active === askSelect || active === askSubmitBtn){
+        e.preventDefault(); submitGuessFromAsk(); return;
+      }
+      if (!guessPanel.classList.contains("hidden") && (active === guessSelect || active === submitGuessBtn)){
+        e.preventDefault(); submitGuessFromSide(); return;
+      }
+      if (intro.style.display !== "none" && !intro.classList.contains("hide")){
+        e.preventDefault(); startGameView(); return;
+      }
+    }
+  });
+
+  // Init
+  populateSelects();
+  newGame();
+})();
+</script>
+</body>
+</html>
